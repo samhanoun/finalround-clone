@@ -21,7 +21,7 @@
     "test:e2e:desktop": "playwright test -c playwright.desktop.config.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.77.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@react-email/render": "^2.3.2",
     "@sendgrid/mail": "^8.1.6",
     "@supabase/ssr": "^0.12.7",
