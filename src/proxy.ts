@@ -33,8 +33,11 @@ export async function proxy(request: NextRequest) {
       },
     );
 
-    // Refresh session if needed
-    await supabase.auth.getUser();
+    // Refresh the session when its token is close to expiring. getClaims verifies
+    // the token locally (cached JWKS) on projects with asymmetric signing keys,
+    // so most page loads skip the round trip to Supabase Auth that getUser made.
+    // Pages and API routes still check the user themselves.
+    await supabase.auth.getClaims();
 
     // API routes never pass through here (see the matcher), and they must not
     // get shared-cache headers: their responses are per user.

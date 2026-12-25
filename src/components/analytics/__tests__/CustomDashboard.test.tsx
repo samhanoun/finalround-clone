@@ -1,5 +1,5 @@
 import { cloneElement, type ReactElement } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CustomDashboard } from '@/components/analytics/CustomDashboard';
 import type { OverviewResponse } from '@/lib/analytics/overview';
 
@@ -86,6 +86,8 @@ describe('CustomDashboard', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '7 days' }));
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    // The export code loads on the click, so the call comes a tick later.
+    await waitFor(() => expect(exportToCSV).toHaveBeenCalled());
     const [rows, filename] = exportToCSV.mock.calls[0];
     expect(filename).toBe('activity-last-7-days');
     expect(rows).toHaveLength(7);
