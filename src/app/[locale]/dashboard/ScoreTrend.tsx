@@ -2,13 +2,16 @@
 
 import { useId } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import dynamic from 'next/dynamic';
 import { Link } from '@/i18n/routing';
 import type { TrendPoint } from './homeData';
 import { useInBrowser } from './LocalDateTime';
 import styles from './dashboard.module.css';
+import type { Datum } from './ScoreTrendChart';
 
-type Datum = { i: number; at: string; score: number };
+// The chart library (recharts, about 100 KB compressed) loads after the page
+// shows, into the chart's own sized box, so Home's first paint doesn't wait for it.
+const ScoreTrendChart = dynamic(() => import('./ScoreTrendChart'), { ssr: false });
 
 /**
  * Home's one rich element: the practice score over the latest scored
@@ -63,58 +66,7 @@ export function ScoreTrend({ points }: { points: TrendPoint[] }) {
           <>
             <div className={styles.chart} aria-hidden="true">
               {inBrowser ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
-                    <defs>
-                      <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--text-1)" stopOpacity={0.1} />
-                        <stop offset="100%" stopColor="var(--text-1)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid vertical={false} />
-                    <XAxis
-                      dataKey="i"
-                      tickFormatter={tick}
-                      tickLine={false}
-                      axisLine={false}
-                      interval="preserveStartEnd"
-                      minTickGap={32}
-                      tickMargin={10}
-                      padding={{ left: 8, right: 8 }}
-                    />
-                    <YAxis domain={[floor, 100]} ticks={ticks} tickLine={false} axisLine={false} width={36} tickMargin={6} />
-                    <Tooltip
-                      cursor={{ stroke: 'var(--hairline-strong)', strokeWidth: 1 }}
-                      isAnimationActive={false}
-                      content={({ active, payload }) => {
-                        const point = active && payload?.length ? (payload[0].payload as Datum) : null;
-                        return point ? (
-                          <div className={styles.tip}>
-                            <span className={styles.tipValue}>
-                              {point.score}
-                              <span className={styles.trendUnit}>/100</span>
-                            </span>
-                            <span className={styles.tipLabel}>{day(point.at)}</span>
-                          </div>
-                        ) : null;
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="score"
-                      stroke="var(--text-2)"
-                      strokeWidth={2}
-                      fill={`url(#${fillId})`}
-                      isAnimationActive={false}
-                      activeDot={{ r: 4, fill: 'var(--text-1)', stroke: 'var(--surface)', strokeWidth: 2 }}
-                      dot={(props: { cx?: number; cy?: number; index?: number }) => {
-                        const { cx, cy, index } = props;
-                        if (index !== data.length - 1 || cx === undefined || cy === undefined) return <g key={`dot-${index}`} />;
-                        return <circle key="latest" cx={cx} cy={cy} r={5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={2} />;
-                      }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <ScoreTrendChart data={data} fillId={fillId} floor={floor} ticks={ticks} tick={tick} day={day} />
               ) : null}
             </div>
             {/* The same scores for screen readers, as a list. */}
