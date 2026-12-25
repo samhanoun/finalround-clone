@@ -34,23 +34,23 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  // Get profile data
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('id, email, full_name, avatar_url, target_roles, created_at')
-    .eq('id', authUser.id)
-    .single();
+  // The profile and the settings row are independent: read both at once.
+  const [{ data: profile, error: profileError }, { data: settings, error: settingsError }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, email, full_name, avatar_url, target_roles, created_at')
+      .eq('id', authUser.id)
+      .single(),
+    supabase
+      .from('user_settings')
+      .select('language, timezone, email_notifications, marketing_emails, two_factor_enabled')
+      .eq('user_id', authUser.id)
+      .maybeSingle(),
+  ]);
 
   if (profileError) {
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });
   }
-
-  // Get user settings
-  const { data: settings, error: settingsError } = await supabase
-    .from('user_settings')
-    .select('language, timezone, email_notifications, marketing_emails, two_factor_enabled')
-    .eq('user_id', authUser.id)
-    .maybeSingle();
 
   // No settings row yet: create it (user_id is unique, so there is never more than one).
   if (!settingsError && !settings) {

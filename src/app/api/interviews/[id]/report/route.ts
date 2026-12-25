@@ -57,24 +57,21 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const authUser = await getAuthUser(supabase);
   if (!authUser) return jsonError(401, 'unauthorized');
 
-  // Verify session belongs to user
-  const { data: session } = await supabase
-    .from('interview_sessions')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', authUser.id)
-    .single();
+  // The session (which must be the user's), its questions and the user's models are read at
+  // once. Questions are only used once the session is known to be theirs (and RLS limits them too).
+  const [{ data: session }, { data: questions }, models] = await Promise.all([
+    supabase.from('interview_sessions').select('*').eq('id', id).eq('user_id', authUser.id).single(),
+    supabase
+      .from('interview_questions')
+      .select('*')
+      .eq('session_id', id)
+      .order('order_index', { ascending: true })
+      // A follow-up shares its question's order_index and comes after it.
+      .order('created_at', { ascending: true }),
+    userModels(supabase, authUser.id),
+  ]);
 
   if (!session) return jsonError(404, 'not_found');
-
-  // Get questions and responses
-  const { data: questions } = await supabase
-    .from('interview_questions')
-    .select('*')
-    .eq('session_id', id)
-    .order('order_index', { ascending: true })
-    // A follow-up shares its question's order_index and comes after it.
-    .order('created_at', { ascending: true });
 
   if (!questions || questions.length === 0) {
     return jsonError(400, 'no_questions', { message: 'No questions to generate report from' });
@@ -93,7 +90,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
   const userPrompt = `Interview Mode: ${mode}\n\nInterview Q&A:\n${qaList}\n\nGenerate the report in JSON format.`;
 
-  const model = (await userModels(supabase, authUser.id)).answer;
+  const model = models.answer;
 
   const admin = createAdminClient();
 
@@ -236,24 +233,14 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const authUser = await getAuthUser(supabase);
   if (!authUser) return jsonError(401, 'unauthorized');
 
-  // Verify session belongs to user
-  const { data: session } = await supabase
-    .from('interview_sessions')
-    .select('id')
-    .eq('id', id)
-    .eq('user_id', authUser.id)
-    .single();
+  // The session check and the latest report are read at once; the report only goes out
+  // when the session is the user's (RLS limits reports to them too).
+  const [{ data: session }, { data: report, error }] = await Promise.all([
+    supabase.from('interview_sessions').select('id').eq('id', id).eq('user_id', authUser.id).single(),
+    supabase.from('interview_reports').select('*').eq('session_id', id).order('generated_at', { ascending: false }).limit(1).single(),
+  ]);
 
   if (!session) return jsonError(404, 'not_found');
-
-  // Get latest report
-  const { data: report, error } = await supabase
-    .from('interview_reports')
-    .select('*')
-    .eq('session_id', id)
-    .order('generated_at', { ascending: false })
-    .limit(1)
-    .single();
 
   if (error || !report) return jsonError(404, 'report_not_found');
 
