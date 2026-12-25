@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const CreateSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -16,8 +17,8 @@ export async function GET(req: NextRequest) {
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { data, error } = await supabase
     .from('interview_sessions')
@@ -37,13 +38,13 @@ export async function POST(req: NextRequest) {
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { data, error } = await supabase
     .from('interview_sessions')
     .insert({
-      user_id: userData.user.id,
+      user_id: authUser.id,
       title: parse.data.title ?? 'Interview',
       status: parse.data.status ?? 'draft',
       meta: parse.data.meta ?? {},

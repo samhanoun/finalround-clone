@@ -35,7 +35,7 @@ function mockSupabase(
 ) {
   const inserted: Array<Record<string, unknown>> = [];
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
     from: (table: string) => {
       if (table === 'resume_documents') {
         return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: resume, error: null }) }) }) };
@@ -183,7 +183,7 @@ describe('POST /api/copilot/sessions/start with a goal and per-session choices',
   function mockTables(tables: Record<string, unknown>) {
     const inserted: Array<Record<string, unknown>> = [];
     createClient.mockResolvedValue({
-      auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+      auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
       from: (table: string) => {
         const rows = tables[table];
         const builder: Record<string, unknown> = {};

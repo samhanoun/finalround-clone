@@ -1,6 +1,7 @@
 import { Link } from '@/i18n/routing';
 import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/authUser';
 import { ApexMark } from '@/components/ApexMark';
 import { AnswerMoment } from './_landing/AnswerMoment';
 import { DesktopScene } from './_landing/DesktopScene';
@@ -24,8 +25,7 @@ export default async function Home() {
   const t = await getTranslations('Landing');
   const tBrand = await getTranslations('Brand');
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const signedIn = Boolean(data.user);
+  const signedIn = Boolean(await getAuthUser(supabase));
   const kbd = (chunks: React.ReactNode) => <kbd>{chunks}</kbd>;
 
   return (

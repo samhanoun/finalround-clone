@@ -39,7 +39,7 @@ function mockSupabase(metadata: Record<string, unknown> = { mode: 'general', mod
     { event_type: 'transcript', payload: { speaker: 'candidate', text: 'I led the payments migration at Stripe.' }, created_at: '2026-11-07T10:00:05Z' },
   ];
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-2' } }, error: null }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-2' } }, error: null }) },
     from: (table: string) => {
       if (table === 'copilot_sessions') {
         return {

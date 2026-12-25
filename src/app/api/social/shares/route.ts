@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /** The values social_shares' checks allow (share_type: migrations 0016 and 0033; platform: 0016). */
 const ShareSchema = z.object({
@@ -15,7 +16,7 @@ const ShareSchema = z.object({
 export async function GET() {
   const supabase = await createClient();
   
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -42,7 +43,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

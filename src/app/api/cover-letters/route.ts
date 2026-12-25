@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rateLimit';
 import { generateCoverLetter, saveCoverLetter, getUserCoverLetters } from '@/lib/coverLetter';
 import { LLMUnavailableError } from '@/lib/llmRouter';
 import { userModels } from '@/lib/answerModels';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // Validation schema for generating a cover letter
 const GenerateSchema = z.object({
@@ -33,11 +34,11 @@ export async function GET(req: NextRequest) {
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   try {
-    const coverLetters = await getUserCoverLetters(userData.user.id);
+    const coverLetters = await getUserCoverLetters(authUser.id);
     return NextResponse.json({ cover_letters: coverLetters });
   } catch (error) {
     console.error('Failed to fetch cover letters:', error);
@@ -60,8 +61,8 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const input = parse.data;
 
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
       .select('id, user_id, parsed_text')
       .eq('id', input.resumeDocumentId)
       .maybeSingle<{ id: string; user_id: string; parsed_text: string | null }>();
-    if (!doc || doc.user_id !== userData.user.id) return jsonError(404, 'resume_not_found');
+    if (!doc || doc.user_id !== authUser.id) return jsonError(404, 'resume_not_found');
     if (!doc.parsed_text?.trim()) return jsonError(422, 'resume_not_parsed');
     resumeContent = doc.parsed_text;
   }
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
   try {
     // Generate the cover letter
     const result = await generateCoverLetter({
-      model: (await userModels(supabase, userData.user.id)).answer,
+      model: (await userModels(supabase, authUser.id)).answer,
       jobTitle: input.jobTitle,
       companyName: input.companyName,
       jobDescription: input.jobDescription,
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
     // Save to database if requested
     let savedCoverLetter = null;
     if (input.save) {
-      savedCoverLetter = await saveCoverLetter(userData.user.id, {
+      savedCoverLetter = await saveCoverLetter(authUser.id, {
         jobId: input.jobId,
         resumeId: input.resumeId,
         title: `${input.jobTitle} - ${input.companyName}`,

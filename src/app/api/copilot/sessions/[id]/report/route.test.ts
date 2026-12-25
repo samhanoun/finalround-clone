@@ -33,7 +33,7 @@ type BuildReportSupabaseMockOptions = {
 function buildReportSupabaseMock(options: BuildReportSupabaseMockOptions = {}) {
   return {
     auth: {
-      getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+      getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
     },
     from: jest.fn((table: string) => {
       if (table === 'copilot_sessions') {

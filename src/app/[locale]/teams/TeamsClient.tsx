@@ -10,6 +10,7 @@ import { Segmented } from '@/app/[locale]/settings/SettingsUI';
 import type { Organization, OrganizationMember, OrganizationInvitation, OrganizationRole, TeamStats } from '@/lib/organizations';
 import { canManageRole } from '@/lib/teamRoles';
 import styles from './TeamsClient.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 interface TeamsClientProps {
   initialOrganization: Organization | null;
@@ -130,9 +131,7 @@ export default function TeamsClient({ initialOrganization, role, userId = null }
     (async () => {
       try {
         const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        const user = await getAuthUser(supabase);
         if (!user) return;
         const { data: memberships } = await supabase
           .from('organization_members')

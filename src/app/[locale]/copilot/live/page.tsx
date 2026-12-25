@@ -4,15 +4,16 @@ import { RequireAuth } from '@/components/RequireAuth';
 import { LiveCopilotScreen } from '@/components/copilot/LiveCopilotScreen';
 import { createClient } from '@/lib/supabase/server';
 import { isLiveCopilotEnabled } from '@/lib/features';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function LiveCopilotPage({ searchParams }: { searchParams: Promise<{ goal?: string; debug?: string }> }) {
   const t = await getTranslations('LivePage');
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const authUser = await getAuthUser(supabase);
 
-  if (!userData.user) {
+  if (!authUser) {
     return (
       <AppShell title={t('title')}>
         <RequireAuth>

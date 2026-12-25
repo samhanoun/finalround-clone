@@ -16,6 +16,7 @@ import {
 import { loadBank, pickBankQuestions, saveToBank } from '@/lib/questionBank';
 import { LOCALES } from '@/i18n/locales';
 import { kitFor } from '@/lib/localizedEmail';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /** The "Practice interview" title new interviews get, in any language. */
 async function isDefaultPracticeTitle(title: string): Promise<boolean> {
@@ -33,9 +34,9 @@ async function isDefaultPracticeTitle(title: string): Promise<boolean> {
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   const rl = await rateLimit({ key: `practice:start:${userId}`, limit: 10, windowMs: 60_000 });
   if (!rl.ok) return jsonError(429, 'rate_limited');

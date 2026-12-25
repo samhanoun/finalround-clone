@@ -7,6 +7,7 @@ import { Switch } from '@/components/practice/Controls';
 import type { Memory } from '@/lib/goalTypes';
 import type { WorkspaceData } from './GoalsWorkspace';
 import styles from './Goals.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /** Long-term memory: facts about you the copilot keeps between sessions. */
 export function MemoryTab({ data, reload }: { data: WorkspaceData; reload: () => Promise<void> }) {
@@ -24,9 +25,7 @@ export function MemoryTab({ data, reload }: { data: WorkspaceData; reload: () =>
     setBusy(true);
     setFailed(false);
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return setBusy(false);
     const { error } = await supabase
       .from('memories')
@@ -45,18 +44,14 @@ export function MemoryTab({ data, reload }: { data: WorkspaceData; reload: () =>
   async function toggleLearning(next: boolean) {
     setEnabled(next);
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (user) await supabase.from('profiles').update({ memory_enabled: next }).eq('id', user.id);
   }
 
   async function forgetAll() {
     if (!window.confirm(t('confirmForgetAll'))) return;
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (user) await supabase.from('memories').delete().eq('user_id', user.id);
     await reload();
   }

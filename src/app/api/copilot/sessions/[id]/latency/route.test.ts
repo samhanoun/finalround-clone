@@ -27,7 +27,7 @@ const TURN = {
 function mockSupabase({ owner = 'user-1', user = { id: 'user-1' } as { id: string } | null } = {}) {
   const insert = jest.fn().mockResolvedValue({ error: null });
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: (table: string) =>
       table === 'copilot_sessions'
         ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 's1', user_id: owner }, error: null }) }) }) }

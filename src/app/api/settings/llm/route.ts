@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rateLimit';
 import { providerForModel } from '@/lib/llmRouter';
 import { isAllowedModel, loadModelSettings, modelChoices } from '@/lib/answerModels';
 import { ANSWER_LENGTH_IDS, ANSWER_STYLES, ANSWER_STYLE_IDS, type AnswerLength, type AnswerStyle } from '@/lib/answerStyle';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /** Settings → Answer model. Only models this server can call are accepted. */
 
@@ -25,10 +26,10 @@ export async function GET(req: NextRequest) {
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  return NextResponse.json({ settings: await loadModelSettings(supabase, userData.user.id), ...modelChoices() });
+  return NextResponse.json({ settings: await loadModelSettings(supabase, authUser.id), ...modelChoices() });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -36,8 +37,8 @@ export async function PATCH(req: NextRequest) {
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const parse = PatchSchema.safeParse(await req.json().catch(() => null));
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
@@ -49,7 +50,7 @@ export async function PATCH(req: NextRequest) {
 
   const { error } = await supabase.from('llm_settings').upsert(
     {
-      user_id: userData.user.id,
+      user_id: authUser.id,
       provider: answerModel ? providerForModel(answerModel) : null,
       model: answerModel,
       coding_model: codingModel,
@@ -61,5 +62,5 @@ export async function PATCH(req: NextRequest) {
   );
   if (error) return jsonError(500, 'db_error', error);
 
-  return NextResponse.json({ settings: await loadModelSettings(supabase, userData.user.id) });
+  return NextResponse.json({ settings: await loadModelSettings(supabase, authUser.id) });
 }

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { getCoverLetter } from '@/lib/coverLetter';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // Validation schema for export
 const ExportSchema = z.object({
@@ -24,8 +25,8 @@ export async function GET(
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { id } = await params;
 
@@ -40,7 +41,7 @@ export async function GET(
   }
 
   try {
-    const coverLetter = await getCoverLetter(userData.user.id, id);
+    const coverLetter = await getCoverLetter(authUser.id, id);
     const exportFormat = parse.data.format;
 
     let content: string;

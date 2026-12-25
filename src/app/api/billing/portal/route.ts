@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rateLimit';
 import { getStripe } from '@/lib/stripe';
 import { findStripeCustomerId } from '@/lib/billing';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * POST /api/billing/portal — opens Stripe's billing portal (change card,
@@ -23,9 +24,9 @@ const BodySchema = z.object({
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   const rl = await rateLimit({ key: `billing:portal:user:${userId}`, limit: 10, windowMs: 60_000 });
   if (!rl.ok) return jsonError(429, 'rate_limited');

@@ -7,7 +7,7 @@ jest.mock('next/server', () => ({
 jest.mock('@/lib/env', () => ({ env: { NEXT_PUBLIC_APP_URL: 'https://app.example.test' } }));
 jest.mock('@/lib/rateLimit', () => ({ rateLimit: jest.fn(async () => ({ ok: true })) }));
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } })),
+  createClient: jest.fn(async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) } })),
 }));
 jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn(() => ({})) }));
 jest.mock('@/lib/stripe', () => ({ getStripe: jest.fn() }));

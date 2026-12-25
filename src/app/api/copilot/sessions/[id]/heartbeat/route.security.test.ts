@@ -57,7 +57,7 @@ describe('copilot heartbeat route security responses', () => {
 
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
       },
       from: jest.fn(() => ({
         select: jest.fn(() => ({
@@ -106,7 +106,7 @@ describe('copilot heartbeat route security responses', () => {
 
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
       },
       from: jest.fn((table: string) => {
         if (table === 'copilot_sessions') {

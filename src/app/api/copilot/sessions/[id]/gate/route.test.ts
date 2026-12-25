@@ -40,7 +40,7 @@ function mockSupabase(userId = 'user-1') {
     metadata: { last_heartbeat_at: now, consent_status: 'granted' },
   };
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
     from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: session, error: null }) }) }) }),
   });
 }

@@ -10,6 +10,7 @@ import { gateModel } from '@/lib/copilot/gateModel';
 import { QUESTION_CATEGORIES } from '@/lib/copilot/questionGate';
 import { providerForModel } from '@/lib/llmRouter';
 import { completeChat, extractJsonObject } from '@/lib/practice/practice';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * POST /api/copilot/sessions/[id]/gate — fast yes/no: should the candidate get
@@ -84,13 +85,13 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   const { id } = await params;
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userRl = await rateLimit({ key: `copilot:gate:user:${userData.user.id}`, limit: 60, windowMs: 60_000 });
+  const userRl = await rateLimit({ key: `copilot:gate:user:${authUser.id}`, limit: 60, windowMs: 60_000 });
   if (!userRl.ok) return jsonError(429, 'rate_limited');
 
-  const { error: sessionError } = await loadActiveCopilotSession(supabase, id, userData.user.id);
+  const { error: sessionError } = await loadActiveCopilotSession(supabase, id, authUser.id);
   if (sessionError) return sessionError;
 
   const cleaned = sanitizeCopilotText(parse.data.text);

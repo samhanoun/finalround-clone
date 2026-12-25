@@ -69,7 +69,7 @@ function mockSupabase({
   }
   chain.maybeSingle = async () => ({ data: saved ? { payload: saved } : null, error: null });
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: (table: string) =>
       table === 'copilot_sessions'
         ? { select: () => ({ eq: () => ({ single: async () => ({ data: session, error: session ? null : { code: 'PGRST116' } }) }) }) }

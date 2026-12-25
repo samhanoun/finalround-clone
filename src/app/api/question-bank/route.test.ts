@@ -23,7 +23,7 @@ function mockSupabase(results: { table?: Result; rpc?: Result }) {
   builder.maybeSingle = async () => results.table ?? { data: null, error: null };
   builder.then = (resolve: (value: unknown) => unknown) => Promise.resolve(results.table ?? { data: [], error: null }).then(resolve);
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
     from: () => builder,
     rpc: async () => results.rpc ?? { data: [], error: null },
   });

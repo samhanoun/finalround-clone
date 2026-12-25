@@ -3,13 +3,12 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { rateLimit } from '@/lib/rateLimit';
 import { sendReport, type ReportSchedule } from '@/lib/analyticsReports';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // POST /api/analytics/reports/send {id} - email one of the user's reports now
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const rl = await rateLimit({ key: `report_send_now:${user.id}`, limit: 3, windowMs: 60 * 60_000 });

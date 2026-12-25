@@ -17,7 +17,7 @@ const mockFailing = new Set<string>();
 
 jest.mock('@/lib/supabase/browser', () => ({
   createClient: () => ({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
     from: (table: string) => {
       const builder: Record<string, unknown> = {};
       for (const method of ['select', 'eq']) builder[method] = () => builder;

@@ -5,7 +5,7 @@ import { RequireAuth } from '@/components/RequireAuth';
 let mockUser: { id: string } | null = null;
 
 jest.mock('@/lib/supabase/browser', () => ({
-  createClient: () => ({ auth: { getUser: async () => ({ data: { user: mockUser } }) } }),
+  createClient: () => ({ auth: { getClaims: async () => ({ data: mockUser ? { claims: { sub: mockUser.id } } : null, error: null }) } }),
 }));
 
 jest.mock('next/navigation', () => ({

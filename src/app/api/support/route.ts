@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { rateLimit } from '@/lib/rateLimit';
 import { createTicket, SUPPORT_CATEGORIES } from '@/lib/support';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const TicketSchema = z.object({
   subject: z.string().trim().min(3).max(160),
@@ -13,9 +14,7 @@ const TicketSchema = z.object({
 // GET /api/support - the user's tickets, newest first, with the conversation
 export async function GET() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const { data, error } = await supabase
@@ -35,9 +34,7 @@ export async function GET() {
 // POST /api/support {subject, description, category} - open a ticket
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const rl = await rateLimit({ key: `support_ticket:${user.id}`, limit: 5, windowMs: 60 * 60_000 });

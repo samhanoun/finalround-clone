@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { getCoverLetter, updateCoverLetter, deleteCoverLetter } from '@/lib/coverLetter';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // Validation schema for updating a cover letter
 const UpdateSchema = z.object({
@@ -26,13 +27,13 @@ export async function GET(
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { id } = await params;
 
   try {
-    const coverLetter = await getCoverLetter(userData.user.id, id);
+    const coverLetter = await getCoverLetter(authUser.id, id);
     return NextResponse.json({ cover_letter: coverLetter });
   } catch (error) {
     console.error('Failed to fetch cover letter:', error);
@@ -58,13 +59,13 @@ export async function PATCH(
   }
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { id } = await params;
 
   try {
-    const updated = await updateCoverLetter(userData.user.id, id, parse.data);
+    const updated = await updateCoverLetter(authUser.id, id, parse.data);
     return NextResponse.json({ cover_letter: updated });
   } catch (error) {
     console.error('Failed to update cover letter:', error);
@@ -85,13 +86,13 @@ export async function DELETE(
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { id } = await params;
 
   try {
-    await deleteCoverLetter(userData.user.id, id);
+    await deleteCoverLetter(authUser.id, id);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to delete cover letter:', error);

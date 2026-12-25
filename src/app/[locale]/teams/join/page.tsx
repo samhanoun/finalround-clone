@@ -4,14 +4,13 @@ import { createClient } from '@/lib/supabase/server';
 import { previewInvitation } from '@/lib/teamInvites';
 import { JoinTeam } from './JoinTeam';
 import styles from './join.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 export default async function JoinTeamPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const tPage = await getTranslations('PageTitles');
   const { token = '' } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   const invitation = /^[\w-]{16,100}$/.test(token) ? await previewInvitation(token) : null;
 
   const content = (

@@ -8,6 +8,7 @@ import { useToastHook } from '@/components/Toast';
 import { LoadingSpinner } from '@/components/Skeleton';
 import { CalendarIcon, ClockIcon, CloseIcon, MoreIcon, PencilIcon, SearchIcon, TargetIcon, TrashIcon } from '@/components/icons';
 import styles from './JobsClient.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 type ApplicationStage = 'saved' | 'applied' | 'oa' | 'interview' | 'offer' | 'rejected';
 
@@ -224,7 +225,7 @@ export function JobsClient() {
   };
 
   const addJob = async (jobData: JobFormData) => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return;
 
     const { error } = await supabase

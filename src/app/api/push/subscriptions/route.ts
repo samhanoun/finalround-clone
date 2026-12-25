@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rateLimit';
 import { isPushConfigured } from '@/lib/notify';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * Browsers where the signed-in user turned on "Notify me on this device".
@@ -27,9 +28,7 @@ function sameSecret(a: string, b: string): boolean {
 
 async function signedInUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   return user;
 }
 

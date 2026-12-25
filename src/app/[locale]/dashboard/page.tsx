@@ -3,6 +3,7 @@ import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { AppShell } from '@/components/AppShell';
 import { RequireAuth } from '@/components/RequireAuth';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/authUser';
 import { DashboardClient } from '@/components/DashboardClient';
 import { UsageWidget } from '@/components/UsageWidget';
 import { DashboardStats } from '@/components/DashboardStats';
@@ -28,14 +29,14 @@ export default async function DashboardPage() {
   const tPractice = await getTranslations('PracticePages');
   const format = await getFormatter();
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
 
   // Check if onboarding is completed
-  if (data.user) {
+  if (user) {
     const { data: profile } = await supabase
       .from('profiles')
       .select('onboarding_completed')
-      .eq('id', data.user.id)
+      .eq('id', user.id)
       .single();
 
     if (!profile?.onboarding_completed) {
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
   const now = new Date();
   // Badges earned since the last visit are awarded before the page goes out, so Achievements lists them.
   // The sync never throws and is time-boxed: Home loads the same if it fails.
-  const [home] = data.user ? await Promise.all([loadHome(supabase, data.user.id, now), syncBadgesQuietly(data.user.id)]) : [null];
+  const [home] = user ? await Promise.all([loadHome(supabase, user.id, now), syncBadgesQuietly(user.id)]) : [null];
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
 
   return (

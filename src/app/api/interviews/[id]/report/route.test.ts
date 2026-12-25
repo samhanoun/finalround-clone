@@ -39,7 +39,7 @@ function query(result: unknown) {
 function mockDatabase() {
   const reports: Array<Record<string, unknown>> = [];
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
     from: (table: string) => {
       if (table === 'interview_sessions') return query({ data: { id: 'iv-1', user_id: 'user-1' }, error: null });
       if (table === 'interview_questions') {

@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerOrganizationClient, createOrganization, getUserOrganizations } from '@/lib/organizations';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // GET /api/teams - List user's organizations
 export async function GET() {
   try {
     const supabase = await getServerOrganizationClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Name and slug are required' }, { status: 400 });
     }
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     // Other teams' rows aren't visible to the user under RLS, so the check runs with the

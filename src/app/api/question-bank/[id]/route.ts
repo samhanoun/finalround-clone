@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { BANK_COLUMNS, type BankQuestion } from '@/lib/questionBank';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const PatchSchema = z.object({ shared: z.boolean() });
 
 async function signedIn() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   return { supabase, user };
 }
 

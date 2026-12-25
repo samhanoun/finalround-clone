@@ -4,11 +4,12 @@ import { AppShell } from '@/components/AppShell';
 import { RequireAuth } from '@/components/RequireAuth';
 import { ResumeClient } from '@/components/ResumeClient';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 export default async function ResumePage() {
   const tPage = await getTranslations('PageTitles');
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const authUser = await getAuthUser(supabase);
 
   const actions = (
     <Link className="button" href="/cover-letters">
@@ -16,7 +17,7 @@ export default async function ResumePage() {
     </Link>
   );
 
-  if (!userData.user) {
+  if (!authUser) {
     return (
       <AppShell title={tPage('resume')} actions={actions}>
         <RequireAuth>

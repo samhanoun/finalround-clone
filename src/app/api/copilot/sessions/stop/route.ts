@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rateLimit';
 import { endCopilotSession } from '@/lib/copilot/endSession';
 import { revokeConsentMetadata } from '@/lib/copilotConsent';
 import { summarizeLatencyEvents } from '@/lib/copilot/latency';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const BodySchema = z.object({
   sessionId: z.string().uuid(),
@@ -22,10 +23,10 @@ export async function POST(req: NextRequest) {
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
 
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
 
   const { data: session, error: sessionError } = await supabase
     .from('copilot_sessions')

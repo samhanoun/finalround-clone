@@ -7,6 +7,7 @@ import { ScoreTrend } from '@/components/practice/ScoreTrend';
 import { PracticeList } from '@/components/practice/PracticeList';
 import { createClient } from '@/lib/supabase/server';
 import styles from '@/components/practice/PracticeList.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const STATUSES = ['draft', 'in_progress', 'completed'] as const;
 /** How many completed interviews the trend shows. */
@@ -21,9 +22,9 @@ export default async function PracticePage() {
   const tPractice = await getTranslations('Practice');
   const format = await getFormatter();
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const authUser = await getAuthUser(supabase);
 
-  if (!userData.user) {
+  if (!authUser) {
     return (
       <AppShell title={t('title')}>
         <RequireAuth>

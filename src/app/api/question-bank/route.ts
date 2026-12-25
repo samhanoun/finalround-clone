@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { rateLimit } from '@/lib/rateLimit';
 import { BANK_COLUMNS, BANK_QUESTION_TYPES, loadBank, type BankQuestion } from '@/lib/questionBank';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const ReportSchema = z.object({
   company: z.string().trim().min(1).max(120),
@@ -16,9 +17,7 @@ const ReportSchema = z.object({
 // GET /api/question-bank?q=ac - companies with a bank: yours and shared ones
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const company = request.nextUrl.searchParams.get('company')?.trim().slice(0, 120);
@@ -58,9 +57,7 @@ export async function GET(request: NextRequest) {
 // POST /api/question-bank {company, role?, question, type, shared} - a question you were asked
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const rl = await rateLimit({ key: `question_bank:${user.id}`, limit: 30, windowMs: 60 * 60_000 });

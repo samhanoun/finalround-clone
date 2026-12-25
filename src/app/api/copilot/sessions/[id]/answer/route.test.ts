@@ -59,7 +59,7 @@ function activeSession(overrides: Record<string, unknown> = {}, metadata: Record
 function mockSupabase({ session = activeSession() as Record<string, unknown> | null, user = { id: 'user-1' } as { id: string } | null } = {}) {
   const insert = jest.fn().mockResolvedValue({ error: null });
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: (table: string) =>
       table === 'copilot_sessions'
         ? { select: () => ({ eq: () => ({ single: async () => ({ data: session, error: session ? null : { code: 'PGRST116' } }) }) }) }

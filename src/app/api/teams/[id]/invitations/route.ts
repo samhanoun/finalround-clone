@@ -12,6 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rateLimit';
 import { deliverInvitation, invitePath, normalizeEmail, type InvitationRow } from '@/lib/teamInvites';
 import { canManageRole } from '@/lib/teamRoles';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const INVITE_COLUMNS = 'id, organization_id, email, role, invited_by, token, status, expires_at, created_at';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -53,9 +54,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const { id } = await params;
     const supabase = await getServerOrganizationClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     const myRole = await getMemberRole(supabase, id);
     if (myRole !== 'owner' && myRole !== 'admin') {

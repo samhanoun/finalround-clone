@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { rateLimit } from '@/lib/rateLimit';
 import { extractDocumentText } from '@/lib/resumeParser';
 import { MATERIAL_KINDS, type MaterialKind } from '@/lib/goalTypes';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * POST /api/materials/upload (multipart: file, kind, title?) - a PDF, Word,
@@ -16,9 +17,7 @@ const MAX_CHARS = 60_000;
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const rl = await rateLimit({ key: `material_upload:${user.id}`, limit: 20, windowMs: 60 * 60_000 });

@@ -6,6 +6,7 @@ import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { extractDocumentText, extractResumeData } from '@/lib/resumeParser';
 import { RESUME_BUCKET, resumeObjectPath } from '@/lib/resumeStorage';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 export const runtime = 'nodejs';
 
@@ -24,8 +25,8 @@ export async function POST(req: NextRequest) {
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   // Requires SUPABASE_SERVICE_ROLE_KEY because Supabase Storage upload is easiest as admin.
   let admin;
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
 
   const sha256 = createHash('sha256').update(buf).digest('hex');
   // The user's own folder, with a safe file name; the original name is kept in the row for display.
-  const path = resumeObjectPath(userData.user.id, file.name);
+  const path = resumeObjectPath(authUser.id, file.name);
 
   const { error: upErr } = await admin.storage.from(RESUME_BUCKET).upload(path, buf, {
     contentType: file.type || 'application/octet-stream',
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
   const { data: doc, error: docErr } = await supabase
     .from('resume_documents')
     .insert({
-      user_id: userData.user.id,
+      user_id: authUser.id,
       filename: file.name,
       content_type: file.type,
       size_bytes: buf.length,

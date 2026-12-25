@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const DELETE_ALL_CONFIRMATION = 'DELETE ALL COPILOT DATA';
 
@@ -41,10 +42,10 @@ export async function DELETE(req: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
   const userRl = await rateLimit({ key: `copilot:purge:user:${userId}`, limit: 5, windowMs: 60_000 });
   if (!userRl.ok) return jsonError(429, 'rate_limited');
 

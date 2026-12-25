@@ -7,7 +7,7 @@ jest.mock('next/server', () => ({
 }));
 jest.mock('@/lib/rateLimit', () => ({ rateLimit: jest.fn(async () => ({ ok: true })) }));
 jest.mock('@/lib/organizations', () => ({
-  getServerOrganizationClient: jest.fn(async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } } }) } })),
+  getServerOrganizationClient: jest.fn(async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: 'owner-1' } }, error: null }) } })),
   checkOrganizationAccess: jest.fn(async () => true),
 }));
 jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));

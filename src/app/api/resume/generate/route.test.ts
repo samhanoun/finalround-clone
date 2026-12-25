@@ -38,7 +38,7 @@ function setup({
   failCompletedSave = false,
 } = {}) {
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: user ? { id: user } : null } }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user } } : null, error: null }) },
     from: (table: string) => ({
       select: () => ({
         eq: () => ({

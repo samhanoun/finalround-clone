@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { isOwnResumeObject, RESUME_BUCKET } from '@/lib/resumeStorage';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 export const runtime = 'nodejs';
 
@@ -15,9 +16,9 @@ export const runtime = 'nodejs';
  */
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   const rl = await rateLimit({ key: `resume_document:delete:${userId}`, limit: 30, windowMs: 60_000 });
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });

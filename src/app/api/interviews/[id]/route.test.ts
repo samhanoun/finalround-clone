@@ -35,7 +35,7 @@ function mockSupabase({ rows = [{ id: 'iv-1', title: 'Renamed' }], user = { id: 
     return chain;
   };
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user } }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: (table: string) => ({
       update: (payload: unknown) => builder(table, 'update', payload),
       delete: () => builder(table, 'delete'),

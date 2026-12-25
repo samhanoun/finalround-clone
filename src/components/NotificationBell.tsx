@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { notificationText } from '@/lib/notificationText';
 import { BellIcon, CalendarIcon, JobsIcon, SparkIcon } from './icons';
 import styles from './NotificationBell.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 interface Notification {
   id: string;
@@ -33,7 +34,7 @@ export function NotificationBell({ placement = 'below' }: { placement?: 'below' 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const fetchUnreadCount = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return;
 
     const { count } = await supabase
@@ -47,7 +48,7 @@ export function NotificationBell({ placement = 'below' }: { placement?: 'below' 
 
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) {
       setLoading(false);
       return;
@@ -77,7 +78,7 @@ export function NotificationBell({ placement = 'below' }: { placement?: 'below' 
   }
 
   async function markAllAsRead() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return;
 
     // Every unread one, not only the latest ten shown here: the count says "all read" afterwards.

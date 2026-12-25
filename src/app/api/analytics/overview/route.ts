@@ -5,6 +5,7 @@ import {
   OVERVIEW_ROW_LIMIT,
   type OverviewResponse,
 } from '@/lib/analytics/overview';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * GET /api/analytics/overview
@@ -14,7 +15,7 @@ import {
  */
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

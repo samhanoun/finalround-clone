@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { meetingSettingsFromRow, meetingSettingsToRow, type MeetingSettings } from '@/lib/meetingSettings';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /** Settings → Meeting apps (src/lib/meetingSettings.ts). */
 
@@ -22,9 +23,7 @@ async function load(supabase: Awaited<ReturnType<typeof createClient>>, userId: 
 // GET /api/settings/video-conferencing
 export async function GET() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   return NextResponse.json({ settings: await load(supabase, user.id) });
 }
@@ -32,9 +31,7 @@ export async function GET() {
 // PATCH /api/settings/video-conferencing - the whole settings object
 export async function PATCH(request: NextRequest) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const parse = SettingsSchema.safeParse(await request.json().catch(() => null));

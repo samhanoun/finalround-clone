@@ -9,6 +9,7 @@ import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { normalizePracticeReport } from '@/lib/mockInterviewReport';
 import { notify } from '@/lib/notify';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const GenerateReportSchema = z.object({
   mode: z.enum(['general', 'behavioral', 'technical', 'situational']).default('general'),
@@ -53,15 +54,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const mode = parse.data.mode;
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   // Verify session belongs to user
   const { data: session } = await supabase
     .from('interview_sessions')
     .select('*')
     .eq('id', id)
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .single();
 
   if (!session) return jsonError(404, 'not_found');
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
   const userPrompt = `Interview Mode: ${mode}\n\nInterview Q&A:\n${qaList}\n\nGenerate the report in JSON format.`;
 
-  const model = (await userModels(supabase, userData.user.id)).answer;
+  const model = (await userModels(supabase, authUser.id)).answer;
 
   const admin = createAdminClient();
 
@@ -100,7 +101,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const { data: job } = await admin
     .from('jobs')
     .insert({
-      user_id: userData.user.id,
+      user_id: authUser.id,
       kind: 'interview_report',
       status: 'running',
       provider: model.startsWith('claude-') ? 'anthropic' : 'openai',
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       .from('interview_reports')
       .insert({
         session_id: id,
-        user_id: userData.user.id,
+        user_id: authUser.id,
         mode: normalizedReport.mode,
         overall_score: normalizedReport.overall_score,
         hiring_signal: normalizedReport.hiring_signal,
@@ -167,7 +168,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     } else {
       // The next step, where the user will see it later (bell, email, device).
       const nextStep = normalizedReport.next_steps[0]?.replace(/^P\d+:\s*/, '');
-      const userId = userData.user.id;
+      const userId = authUser.id;
       after(() =>
         notify(userId, {
           type: 'ai_suggestion',
@@ -186,7 +187,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       .from('interview_sessions')
       .update({ status: 'completed' })
       .eq('id', id)
-      .eq('user_id', userData.user.id);
+      .eq('user_id', authUser.id);
 
     // Update job status
     if (job?.id) {
@@ -232,15 +233,15 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 
   const { id } = await ctx.params;
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   // Verify session belongs to user
   const { data: session } = await supabase
     .from('interview_sessions')
     .select('id')
     .eq('id', id)
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .single();
 
   if (!session) return jsonError(404, 'not_found');

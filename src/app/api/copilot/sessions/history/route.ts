@@ -4,6 +4,7 @@ import { rateLimit } from '@/lib/rateLimit';
 import { jsonError } from '@/lib/api';
 import { copilotOk, copilotRateLimited } from '@/lib/copilotApiResponse';
 import { computeCopilotUsageAggregate, isIsoDate, parseCopilotHistoryFilters } from '@/lib/copilotHistory';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 function getClientIp(req: NextRequest) {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -29,10 +30,10 @@ export async function GET(req: NextRequest) {
   if (!anonymousRl.ok) return copilotRateLimited();
 
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
   const userRl = await rateLimit({ key: `copilot:history:user:${userId}`, limit: 120, windowMs: 60_000 });
   if (!userRl.ok) return copilotRateLimited();
 

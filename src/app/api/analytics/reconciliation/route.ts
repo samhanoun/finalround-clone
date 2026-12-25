@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // TOLERANCE: ±1% as per PRD section 13.6
 const RECONCILIATION_TOLERANCE = 0.01;
@@ -32,7 +33,7 @@ interface ReconciliationSummary {
 
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

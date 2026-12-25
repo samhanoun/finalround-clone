@@ -13,6 +13,7 @@ import {
   parseFollowUp,
   type StoredPracticeSetup,
 } from '@/lib/practice/practice';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const BodySchema = z.object({
   questionId: z.string().uuid(),
@@ -29,9 +30,9 @@ type QuestionRubric = { feedback?: unknown; follow_up_of?: string; follow_up_id?
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   const rl = await rateLimit({ key: `practice:answer:${userId}`, limit: 30, windowMs: 60_000 });
   if (!rl.ok) return jsonError(429, 'rate_limited');

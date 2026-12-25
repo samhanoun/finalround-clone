@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 import { LOCALES, DEFAULT_LOCALE, type Locale } from '@/i18n/locales';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * The language the user is using right now: next-intl's NEXT_LOCALE cookie,
@@ -27,9 +28,9 @@ const profileSchema = z.object({
 
 export async function GET(request: Request) {
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const authUser = await getAuthUser(supabase);
 
-  if (!userData.user) {
+  if (!authUser) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('id, email, full_name, avatar_url, target_roles, created_at')
-    .eq('id', userData.user.id)
+    .eq('id', authUser.id)
     .single();
 
   if (profileError) {
@@ -48,14 +49,14 @@ export async function GET(request: Request) {
   const { data: settings, error: settingsError } = await supabase
     .from('user_settings')
     .select('language, timezone, email_notifications, marketing_emails, two_factor_enabled')
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .maybeSingle();
 
   // No settings row yet: create it (user_id is unique, so there is never more than one).
   if (!settingsError && !settings) {
     const { data: newSettings } = await supabase
       .from('user_settings')
-      .insert({ user_id: userData.user.id, language: currentLocale(request) })
+      .insert({ user_id: authUser.id, language: currentLocale(request) })
       .select()
       .single();
 
@@ -85,9 +86,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const authUser = await getAuthUser(supabase);
 
-  if (!userData.user) {
+  if (!authUser) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -113,7 +114,7 @@ export async function PATCH(request: Request) {
     const { error: profileError } = await supabase
       .from('profiles')
       .update(profileUpdate)
-      .eq('id', userData.user.id);
+      .eq('id', authUser.id);
 
     if (profileError) {
       return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
@@ -131,14 +132,14 @@ export async function PATCH(request: Request) {
     const { data: existing } = await supabase
       .from('user_settings')
       .select('id')
-      .eq('user_id', userData.user.id)
+      .eq('user_id', authUser.id)
       .single();
 
     if (existing) {
       const { error: settingsError } = await supabase
         .from('user_settings')
         .update(settingsUpdate)
-        .eq('user_id', userData.user.id);
+        .eq('user_id', authUser.id);
 
       if (settingsError) {
         return NextResponse.json({ error: 'Failed to update settings' }, { status: 500 });
@@ -146,7 +147,7 @@ export async function PATCH(request: Request) {
     } else {
       const { error: settingsError } = await supabase
         .from('user_settings')
-        .insert({ user_id: userData.user.id, ...settingsUpdate });
+        .insert({ user_id: authUser.id, ...settingsUpdate });
 
       if (settingsError) {
         return NextResponse.json({ error: 'Failed to create settings' }, { status: 500 });

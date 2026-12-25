@@ -10,7 +10,7 @@ const { createClient } = jest.requireMock('@/lib/supabase/server') as { createCl
 function firstVisit() {
   const inserted: Array<Record<string, unknown>> = [];
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) },
     from: () => {
       const query: Record<string, unknown> = {};
       query.select = () => query;

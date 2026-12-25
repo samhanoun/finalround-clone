@@ -93,7 +93,7 @@ let admin: ReturnType<typeof fakeClient>;
 /** Signs in as `userId`, whose role in the team is `role`. */
 function signedInAs(userId: string | null, role: string | null = 'admin') {
   getServerOrganizationClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null } }) },
+    auth: { getClaims: async () => ({ data: userId ? { claims: { sub: userId } } : null, error: null }) },
   });
   getMemberRole.mockResolvedValue(userId ? role : null);
 }
@@ -251,7 +251,7 @@ describe('PATCH /api/teams/[id]/members', () => {
 describe('GET /api/teams/[id]/members', () => {
   it('names every teammate: profiles are read with the service role, only for this team’s members', async () => {
     const user = fakeClient({ organization_members: teamRows().filter((row) => row.organization_id === TEAM && row.id !== IDS.otherAdmin) });
-    getServerOrganizationClient.mockResolvedValue({ ...user.client, auth: { getUser: async () => ({ data: { user: { id: ME } } }) } });
+    getServerOrganizationClient.mockResolvedValue({ ...user.client, auth: { getClaims: async () => ({ data: { claims: { sub: ME } }, error: null }) } });
     admin = fakeClient({
       profiles: [
         { id: 'user-owner', email: 'ana@acme.dev', full_name: 'Ana Ruiz', avatar_url: 'https://cdn.example/ana.png' },

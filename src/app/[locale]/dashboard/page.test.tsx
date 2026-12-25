@@ -38,7 +38,7 @@ const HOME = { next: null, setup: { resumeName: null, liveSessions: 0 }, stats: 
 
 function signedIn(user: { id: string } | null) {
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user } }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { onboarding_completed: true } }) }) }) }),
   });
 }

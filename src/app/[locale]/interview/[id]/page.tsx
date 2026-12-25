@@ -12,6 +12,7 @@ import {
 } from '@/components/practice/PracticeInterview';
 import { practiceTypeForRound, type StoredPracticeSetup } from '@/lib/practice/practice';
 import styles from '@/components/practice/PracticeList.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const STATUSES = ['draft', 'in_progress', 'completed'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,8 +35,8 @@ export default async function InterviewPage(props: {
   const t = await getTranslations('PracticePages');
   const supabase = await createClient();
 
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) {
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) {
     return (
       <AppShell title={t('interviewTitle')}>
         <RequireAuth>

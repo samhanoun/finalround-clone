@@ -17,6 +17,7 @@ import { BillingSection } from './BillingSection';
 import { SettingsNav, type SettingsNavItem } from './SettingsNav';
 import { SettingRow, SettingsGroup, SettingsSection } from './SettingsUI';
 import styles from './Settings.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * Settings: one page, one section per subject, in the order people look for
@@ -25,9 +26,9 @@ import styles from './Settings.module.css';
 export default async function SettingsPage() {
   const t = await getTranslations('settings');
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const authUser = await getAuthUser(supabase);
 
-  if (!userData.user) {
+  if (!authUser) {
     return (
       <AppShell title={t('title')}>
         <RequireAuth>
@@ -44,16 +45,16 @@ export default async function SettingsPage() {
     getTranslations('NotificationPreferences'),
   ]);
 
-  const modelSettings = await loadModelSettings(supabase, userData.user.id);
+  const modelSettings = await loadModelSettings(supabase, authUser.id);
   const { options: modelOptionList, defaults: modelDefaults } = modelChoices();
 
   const { data: meetingRow } = await supabase
     .from('video_conferencing_settings')
     .select('*')
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .maybeSingle();
 
-  const email = userData.user.email ?? null;
+  const email = authUser.email ?? null;
 
   const sections: SettingsNavItem[] = [
     { id: 'profile', label: t('sections.profile') },

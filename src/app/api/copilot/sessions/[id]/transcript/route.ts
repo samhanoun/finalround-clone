@@ -7,6 +7,7 @@ import { sanitizeCopilotText } from '@/lib/copilotSecurity';
 import { isSessionHeartbeatExpired } from '@/lib/copilotSession';
 import { endCopilotSession } from '@/lib/copilot/endSession';
 import { copilotOk, copilotRateLimited, sessionExpiredResponse } from '@/lib/copilotApiResponse';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -71,10 +72,10 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   const { id } = await params;
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
   const userRl = await rateLimit({ key: `copilot:transcript:user:${userId}`, limit: 240, windowMs: 60_000 });
   if (!userRl.ok) return copilotRateLimited();
 

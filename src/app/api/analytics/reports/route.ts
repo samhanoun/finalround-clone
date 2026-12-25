@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rateLimit';
 import { MAX_SCHEDULES, nextSendAt, userTimeZone } from '@/lib/analyticsReports';
 import { REPORT_FREQUENCIES, REPORT_TYPES } from '@/lib/analyticsReportTypes';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * Analytics → Reports: the user's scheduled email reports
@@ -18,9 +19,7 @@ const UpdateSchema = z.object({ id: z.string().uuid(), enabled: z.boolean() });
 
 async function signedIn() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   return { supabase, user };
 }
 
