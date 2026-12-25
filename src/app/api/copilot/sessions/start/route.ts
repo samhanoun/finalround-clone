@@ -12,6 +12,7 @@ import { buildContextPack } from '@/lib/copilot/contextPack';
 import { isAllowedModel, userModels } from '@/lib/answerModels';
 import { CODING_LANGUAGES, SPOKEN_LANGUAGES } from '@/lib/copilot/sessionOptions';
 import { loadGoalSources, loadMemories, loadPlaybook } from '@/lib/goals';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const BodySchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -46,10 +47,10 @@ export async function POST(req: NextRequest) {
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
 
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
 
   // A session left open (tab crashed, Stop never sent) is charged now, before
   // the quota check, so abandoning sessions can't dodge the minutes limit.

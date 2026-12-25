@@ -20,7 +20,7 @@ const KEYS = { p256dh: 'BPublicKeyOfThisBrowser', auth: 'secret-of-this-browser'
 type Existing = { user_id: string; p256dh: string; auth: string } | null;
 
 function setup({ user = 'user-1', existing = null as Existing, insertError = null as { code: string } | null } = {}) {
-  createClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: user ? { id: user } : null } }) } });
+  createClient.mockResolvedValue({ auth: { getClaims: async () => ({ data: user ? { claims: { sub: user } } : null, error: null }) } });
   const writes: Array<{ op: string; row: Record<string, unknown>; where?: Record<string, unknown> }> = [];
   createAdminClient.mockReturnValue({
     from: () => ({

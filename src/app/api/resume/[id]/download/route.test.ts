@@ -27,7 +27,7 @@ function setup(row: { storage_bucket: string | null; storage_path: string | null
     },
   });
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: USER } }, error: null }) },
     from: () => {
       const query = {
         select: () => query,

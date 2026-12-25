@@ -6,6 +6,7 @@ import { isSessionHeartbeatExpired } from '@/lib/copilotSession';
 import { endCopilotSession } from '@/lib/copilot/endSession';
 import { buildEventCursor, filterEventsAfterCursor, parseEventCursor } from '@/lib/copilotStreamCursor';
 import { checkIngestConsent } from '@/lib/copilotConsent';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -55,8 +56,8 @@ export async function GET(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { data: session, error: sessionError } = await supabase
     .from('copilot_sessions')
@@ -65,7 +66,7 @@ export async function GET(req: NextRequest, { params }: Params) {
     .single<SessionRow>();
 
   if (sessionError || !session) return jsonError(404, 'session_not_found');
-  if (session.user_id !== userData.user.id) return jsonError(404, 'session_not_found');
+  if (session.user_id !== authUser.id) return jsonError(404, 'session_not_found');
 
   const consentCheck = checkIngestConsent(session);
   if (!consentCheck.allowed) return jsonError(403, consentCheck.reason);
@@ -100,7 +101,7 @@ export async function GET(req: NextRequest, { params }: Params) {
           const nowIso = new Date().toISOString();
 
           const { ended } = await endCopilotSession(
-            { ...currentSession, user_id: userData.user.id },
+            { ...currentSession, user_id: authUser.id },
             { status: 'expired', endedAt: new Date(nowIso), metadata: { expired_reason: 'heartbeat_timeout' } },
           );
 

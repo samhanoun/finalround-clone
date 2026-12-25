@@ -46,8 +46,8 @@ function buildSummarizeRouteSupabaseMock() {
 
   return {
     auth: {
-      getUser: jest.fn().mockResolvedValue({
-        data: { user: { id: 'user-2' } },
+      getClaims: jest.fn().mockResolvedValue({
+        data: { claims: { sub: 'user-2' } },
         error: null,
       }),
     },

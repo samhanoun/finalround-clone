@@ -34,7 +34,7 @@ describe('copilot route integration flows', () => {
   it('returns history with pagination + consistent envelope', async () => {
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
       },
       from: jest
         .fn()
@@ -85,7 +85,7 @@ describe('copilot route integration flows', () => {
   it('returns report_not_found when report payload is missing', async () => {
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
       },
       from: jest.fn((table: string) => {
         if (table === 'copilot_sessions') {
@@ -142,7 +142,7 @@ describe('copilot route integration flows', () => {
   it('deletes stopped session and returns deleted payload', async () => {
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
       },
       from: jest
         .fn()

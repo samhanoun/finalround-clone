@@ -3,7 +3,7 @@ import Home from './page';
 
 let mockUser: { id: string } | null = null;
 jest.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mockUser } }) } }),
+  createClient: async () => ({ auth: { getClaims: async () => ({ data: mockUser ? { claims: { sub: mockUser.id } } : null, error: null }) } }),
 }));
 
 beforeAll(() => {

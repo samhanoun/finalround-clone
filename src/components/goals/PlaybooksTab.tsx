@@ -7,6 +7,7 @@ import type { Playbook } from '@/lib/goalTypes';
 import type { WorkspaceData } from './GoalsWorkspace';
 import { Sheet } from './Sheet';
 import styles from './Goals.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 type Editing = { id: string | null; name: string; instructions: string };
 
@@ -28,9 +29,7 @@ export function PlaybooksTab({ data, reload }: { data: WorkspaceData; reload: ()
     setBusy(true);
     setFailed(false);
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return setBusy(false);
     const row = { user_id: user.id, name: editing.name.trim(), instructions: editing.instructions.trim(), updated_at: new Date().toISOString() };
     const { error } = editing.id

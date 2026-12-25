@@ -16,7 +16,7 @@ type Row = Record<string, unknown>;
 function mockUserClient({ user = { id: 'user-1' } as { id: string } | null, insertError = null as { message: string } | null } = {}) {
   const inserts: Array<{ table: string; row: Row }> = [];
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user } }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: (table: string) => ({
       insert: (row: Row) => {
         inserts.push({ table, row });

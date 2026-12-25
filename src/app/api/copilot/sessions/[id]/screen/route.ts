@@ -12,6 +12,7 @@ import { screenSystemBlocks, screenUserParts, type TranscriptLine } from '@/lib/
 import { readContextPack } from '@/lib/copilot/contextPack';
 import { sessionModels } from '@/lib/answerModels';
 import { eventStreamResponse, replayAnswerEvents, streamAnswerEvents } from '@/lib/copilot/answerStream';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * POST /api/copilot/sessions/[id]/screen — "Solve screen" (build plan Step 9).
@@ -77,9 +78,9 @@ export async function POST(req: NextRequest, { params }: Params) {
   // Sign-in and the per-user limit come before reading a body of up to a few MB.
   const { id } = await params;
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   // Each frame is a vision call: fewer than spoken answers.
   const userRl = await rateLimit({ key: `copilot:screen:user:${userId}`, limit: 10, windowMs: 60_000 });

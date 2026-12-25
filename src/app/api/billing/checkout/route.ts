@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rateLimit';
 import { getStripe, isStripeConfigured } from '@/lib/stripe';
 import { getOrCreateStripeCustomer, proPriceId } from '@/lib/billing';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * POST /api/billing/checkout — starts a Stripe Checkout for Pro and returns
@@ -24,9 +25,9 @@ const BodySchema = z.object({
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
-  const user = userData.user;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const user = authUser;
 
   const rl = await rateLimit({ key: `billing:checkout:user:${user.id}`, limit: 10, windowMs: 60_000 });
   if (!rl.ok) return jsonError(429, 'rate_limited');

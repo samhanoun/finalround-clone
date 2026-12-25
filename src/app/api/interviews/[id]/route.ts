@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * One practice interview: GET it, rename it (PATCH { title }), or DELETE it
@@ -21,14 +22,14 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 
   const { id } = await ctx.params;
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { data, error } = await supabase
     .from('interview_sessions')
     .select('*')
     .eq('id', id)
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .maybeSingle();
 
   if (error || !data) return jsonError(404, 'not_found');
@@ -46,14 +47,14 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   const { data, error } = await supabase
     .from('interview_sessions')
     .update({ title: parse.data.title })
     .eq('id', id)
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .select('id, title, status, created_at, updated_at')
     .maybeSingle();
 
@@ -73,9 +74,9 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
 
   const { id } = await ctx.params;
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   const { data: deleted, error } = await supabase
     .from('interview_sessions')

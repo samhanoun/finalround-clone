@@ -36,7 +36,7 @@ async function get() {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  createClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) } });
+  createClient.mockResolvedValue({ auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1' } }, error: null }) } });
 });
 
 describe('GET /api/usage', () => {
@@ -103,7 +103,7 @@ describe('GET /api/usage', () => {
 
   it('needs sign-in', async () => {
     setup(null, {});
-    createClient.mockResolvedValueOnce({ auth: { getUser: async () => ({ data: { user: null } }) } });
+    createClient.mockResolvedValueOnce({ auth: { getClaims: async () => ({ data: null, error: null }) } });
     expect((await get()).status).toBe(401);
   });
 });

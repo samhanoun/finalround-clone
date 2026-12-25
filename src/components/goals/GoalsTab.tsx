@@ -10,6 +10,7 @@ import { GOAL_ROUNDS, type Goal, type GoalRound } from '@/lib/goalTypes';
 import type { WorkspaceData } from './GoalsWorkspace';
 import { Sheet } from './Sheet';
 import styles from './Goals.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 type Draft = {
   id: string | null;
@@ -87,9 +88,7 @@ export function GoalsTab({ data, reload, fromJob }: { data: WorkspaceData; reloa
     setBusy(true);
     setMessage(null);
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return setBusy(false);
     const row = {
       user_id: user.id,

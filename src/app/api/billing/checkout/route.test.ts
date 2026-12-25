@@ -66,7 +66,7 @@ beforeEach(() => {
   rateLimit.mockResolvedValue({ ok: true });
   isStripeConfigured.mockReturnValue(true);
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: 'user-1', email: 'a@example.test' } }, error: null }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: 'user-1', email: 'a@example.test' } }, error: null }) },
   });
 });
 
@@ -117,7 +117,7 @@ describe('POST /api/billing/checkout', () => {
     fakeAdmin({});
     fakeStripe();
 
-    createClient.mockResolvedValueOnce({ auth: { getUser: async () => ({ data: { user: null }, error: null }) } });
+    createClient.mockResolvedValueOnce({ auth: { getClaims: async () => ({ data: null, error: null }) } });
     expect((await call()).res.status).toBe(401);
 
     isStripeConfigured.mockReturnValueOnce(false);

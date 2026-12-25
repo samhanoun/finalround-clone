@@ -57,7 +57,7 @@ describe('copilot export route security responses', () => {
   it('returns unauthorized when user is missing', async () => {
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: null, error: null }),
       },
     });
 
@@ -84,7 +84,7 @@ describe('copilot export route security responses', () => {
 
     createClient.mockResolvedValue({
       auth: {
-        getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+        getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: 'user-1' } }, error: null }),
       },
       from: jest.fn((table: string) => {
         if (table === 'copilot_sessions') {

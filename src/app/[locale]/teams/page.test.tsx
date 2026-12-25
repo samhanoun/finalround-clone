@@ -19,13 +19,13 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('/teams', () => {
   it('sends a signed-out visitor to sign in, and back to Teams afterwards, in their language', async () => {
-    getServerOrganizationClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: null } }) } });
+    getServerOrganizationClient.mockResolvedValue({ auth: { getClaims: async () => ({ data: null, error: null }) } });
     await TeamsPage();
     expect(redirect).toHaveBeenCalledWith({ href: '/auth?next=/teams', locale: 'fr' });
   });
 
   it('shows the page to a signed-in user', async () => {
-    getServerOrganizationClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } });
+    getServerOrganizationClient.mockResolvedValue({ auth: { getClaims: async () => ({ data: { claims: { sub: 'u1' } }, error: null }) } });
     await TeamsPage();
     expect(redirect).not.toHaveBeenCalledWith(expect.objectContaining({ href: expect.stringContaining('/auth') }));
   });

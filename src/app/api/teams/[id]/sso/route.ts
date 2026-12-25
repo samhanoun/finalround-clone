@@ -14,6 +14,7 @@ import {
 } from '@/lib/sso';
 import { isPublicEmailDomain } from '@/lib/ssoDomain';
 import { missingVerifications, VerificationUnavailableError } from '@/lib/ssoVerification';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * Team → Single sign-on (src/lib/sso.ts). Owners and admins can read it; only
@@ -78,9 +79,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
 export async function PUT(request: NextRequest, { params }: Params) {
   const { id } = await params;
   const supabase = await getServerOrganizationClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user || !(await checkOrganizationAccess(supabase, id, ['owner']))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

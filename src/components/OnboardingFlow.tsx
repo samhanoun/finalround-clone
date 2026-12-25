@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/browser';
 import { ApexMark } from './ApexMark';
 import { ChartIcon, ChevronLeftIcon, JobsIcon, LiveIcon, PracticeIcon, ResumeIcon } from './icons';
 import styles from './OnboardingFlow.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 type OnboardingStep = 'welcome' | 'plan' | 'profile' | 'tutorial';
 
@@ -117,7 +118,7 @@ export default function OnboardingFlow() {
   // Load initial state
   useEffect(() => {
     async function loadState() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getAuthUser(supabase);
       if (!user) {
         router.push('/auth?next=/onboarding');
         return;
@@ -147,7 +148,7 @@ export default function OnboardingFlow() {
   async function saveState(step: OnboardingStep) {
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getAuthUser(supabase);
       if (!user) return;
 
       // One row per user (user_id is unique), so each later save updates it.
@@ -177,7 +178,7 @@ export default function OnboardingFlow() {
     setLoading(true);
     setSaveFailed(false);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getAuthUser(supabase);
       if (!user) return;
 
       // Finished. The answers go in again with the flag, in case an earlier save didn't get through.

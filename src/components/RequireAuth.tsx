@@ -2,8 +2,8 @@
 
 import { Link, usePathname } from '@/i18n/routing';
 import { createClient } from '@/lib/supabase/browser';
+import { getAuthUser, type AuthUser } from '@/lib/supabase/authUser';
 import { useEffect, useState } from 'react';
-import { User } from '@supabase/supabase-js';
 import { useTranslations } from 'next-intl';
 import styles from '@/components/Skeleton/Skeleton.module.css';
 
@@ -15,7 +15,7 @@ const QUIET_MS = 600;
  * with Sign in (which comes back here afterwards).
  */
 export function RequireAuth(props: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [slow, setSlow] = useState(false);
   const pathname = usePathname();
@@ -26,9 +26,9 @@ export function RequireAuth(props: { children: React.ReactNode }) {
     const timer = window.setTimeout(() => setSlow(true), QUIET_MS);
     async function checkAuth() {
       const supabase = createClient();
-      const { data } = await supabase.auth.getUser();
+      const signedIn = await getAuthUser(supabase);
       if (cancelled) return;
-      setUser(data.user);
+      setUser(signedIn);
       setLoading(false);
     }
     void checkAuth();

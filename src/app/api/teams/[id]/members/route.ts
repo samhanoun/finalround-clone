@@ -11,6 +11,7 @@ import {
 } from '@/lib/organizations';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { canManageRole } from '@/lib/teamRoles';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // GET /api/teams/[id]/members - List team members, with their names, emails and photos
 export async function GET(
@@ -59,9 +60,7 @@ export async function PATCH(
   try {
     const { id } = await params;
     const supabase = await getServerOrganizationClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
     const myRole = await getMemberRole(supabase, id);

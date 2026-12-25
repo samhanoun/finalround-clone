@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 // Types for enterprise features
 export type OrganizationRole = 'owner' | 'admin' | 'member' | 'viewer';
@@ -159,7 +160,7 @@ export async function getOrganization(
 export async function getUserOrganizations(
   supabase: ReturnType<typeof createServerClient>
 ): Promise<Organization[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return [];
 
   const { data, error } = await supabase
@@ -271,7 +272,7 @@ export async function createInvitation(
   organizationId: string,
   data: { email: string; role: OrganizationRole }
 ): Promise<OrganizationInvitation> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) throw new Error('Not authenticated');
 
   const { data: invitation, error } = await supabase
@@ -336,7 +337,7 @@ export async function acceptInvitation(
   if (invitation.status !== 'pending') throw new Error('Invitation already processed');
   if (new Date(invitation.expires_at) < new Date()) throw new Error('Invitation expired');
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) throw new Error('Not authenticated');
 
   // Add user to organization
@@ -451,7 +452,7 @@ export async function getMemberRole(
   supabase: ReturnType<typeof createServerClient>,
   organizationId: string
 ): Promise<OrganizationRole | null> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return null;
 
   const { data: membership } = await supabase
@@ -478,7 +479,7 @@ export async function checkOrganizationAccess(
 export async function getUserOrganizationContext(
   supabase: ReturnType<typeof createServerClient>
 ): Promise<{ organization: Organization | null; role: OrganizationRole | null }> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return { organization: null, role: null };
 
   const { data: membership } = await supabase

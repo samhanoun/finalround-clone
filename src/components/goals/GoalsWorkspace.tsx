@@ -10,6 +10,7 @@ import { MaterialsTab } from './MaterialsTab';
 import { PlaybooksTab } from './PlaybooksTab';
 import { MemoryTab } from './MemoryTab';
 import styles from './Goals.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const TABS = ['goals', 'materials', 'playbooks', 'memory'] as const;
 type Tab = (typeof TABS)[number];
@@ -30,9 +31,7 @@ export type WorkspaceData = {
 /** Everything the workspace shows; null when signed out, 'failed' when a query fails. */
 async function fetchWorkspace(): Promise<WorkspaceData | 'failed' | null> {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return null;
   const [goals, links, materials, playbooks, memories, resumes, jobs, profile] = await Promise.all([
     supabase.from('goals').select('*').order('updated_at', { ascending: false }),

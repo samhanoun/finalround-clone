@@ -10,6 +10,7 @@ import { completeChat } from '@/lib/practice/practice';
 import { userModels } from '@/lib/answerModels';
 import { parseTailoredResume, tailoredResumeRequest } from '@/lib/tailoredResume';
 import { notify } from '@/lib/notify';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * Résumé → "Write a tailored version". Creates a generation row, answers 202
@@ -28,9 +29,9 @@ const MODEL_TIMEOUT_MS = 90_000;
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   const rl = await rateLimit({ key: `resume_generate:post:${userId}`, limit: 5, windowMs: 60_000 });
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });

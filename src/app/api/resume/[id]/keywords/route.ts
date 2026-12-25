@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { extractJobKeywords, suggestKeywords } from '@/lib/atsScoring';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const BodySchema = z.object({
   jobDescription: z.string().min(1),
@@ -22,15 +23,15 @@ export async function POST(
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   // Get the resume document
   const { data: doc, error: docError } = await supabase
     .from('resume_documents')
     .select('id, user_id, parsed_text, keywords')
     .eq('id', id)
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .single();
 
   if (docError) {

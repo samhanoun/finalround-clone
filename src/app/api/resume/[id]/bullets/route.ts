@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
 import { analyzeBullets, rewriteBullet, getSuggestedVerbs } from '@/lib/bulletRewriter';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const BodySchema = z.object({
   bullets: z.array(z.string()).min(1),
@@ -24,15 +25,15 @@ export async function POST(
   if (!parse.success) return jsonError(400, 'invalid_body', parse.error.flatten());
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
   // Verify document ownership
   const { error: docError } = await supabase
     .from('resume_documents')
     .select('id, user_id')
     .eq('id', id)
-    .eq('user_id', userData.user.id)
+    .eq('user_id', authUser.id)
     .single();
 
   if (docError) {

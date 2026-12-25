@@ -32,7 +32,7 @@ type Call = { table: string; op: 'select' | 'insert' | 'update'; filters: Array<
 function fakeClient(tables: Record<string, Row[]>, user: { id: string } | null = null) {
   const calls: Call[] = [];
   const client = {
-    auth: { getUser: async () => ({ data: { user } }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from(table: string) {
       const call: Call = { table, op: 'select', filters: [] };
       const run = () => {

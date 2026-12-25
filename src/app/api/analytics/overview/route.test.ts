@@ -38,7 +38,7 @@ function mockSupabase(
 ) {
   const queries: Record<string, ReturnType<typeof query>> = {};
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    auth: { getClaims: async () => ({ data: user ? { claims: { sub: user.id } } : null, error: null }) },
     from: (table: keyof typeof results) => {
       queries[table] = query(results[table] ?? { data: [], error: null });
       return queries[table].builder;

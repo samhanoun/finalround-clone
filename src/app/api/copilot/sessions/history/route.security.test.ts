@@ -60,8 +60,8 @@ function buildHistorySupabaseMock(options: BuildHistorySupabaseMockOptions = {})
 
   const supabase = {
     auth: {
-      getUser: jest.fn().mockResolvedValue({
-        data: { user: { id: 'user-1' } },
+      getClaims: jest.fn().mockResolvedValue({
+        data: { claims: { sub: 'user-1' } },
         error: null,
       }),
     },

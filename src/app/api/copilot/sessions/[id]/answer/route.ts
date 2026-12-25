@@ -13,6 +13,7 @@ import { readContextPack } from '@/lib/copilot/contextPack';
 import { renderRetrieved, retrieve, sourceList } from '@/lib/copilot/retrieval';
 import { sessionModels } from '@/lib/answerModels';
 import { QUESTION_CATEGORIES, type QuestionCategory } from '@/lib/copilot/questionGate';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 /**
  * POST /api/copilot/sessions/[id]/answer — streams an answer to one
@@ -70,9 +71,9 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   const { id } = await params;
   const supabase = await createClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   // Supersedes come in bursts, but each one aborts the last.
   const userRl = await rateLimit({ key: `copilot:answer:user:${userId}`, limit: 30, windowMs: 60_000 });

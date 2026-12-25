@@ -8,6 +8,7 @@ import { Segmented } from '@/components/practice/Controls';
 import { MATERIAL_KINDS, type Material, type MaterialKind } from '@/lib/goalTypes';
 import type { WorkspaceData } from './GoalsWorkspace';
 import styles from './Goals.module.css';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 const UPLOAD_ERRORS = ['unsupported_type', 'too_large', 'unreadable', 'empty', 'rate_limited'] as const;
 
@@ -42,9 +43,7 @@ export function MaterialsTab({ data, reload }: { data: WorkspaceData; reload: ()
         }
       } else {
         const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        const user = await getAuthUser(supabase);
         if (!user) return;
         const { error } = await supabase
           .from('materials')

@@ -60,7 +60,7 @@ function buildPurgeSupabaseMock(
     memoryFilters,
     memoriesDelete,
     auth: {
-      getUser: jest.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }),
+      getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: userId } }, error: null }),
     },
     from: jest.fn((table: string) => {
       if (table === 'memories') {

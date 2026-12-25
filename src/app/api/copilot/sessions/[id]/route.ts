@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { jsonError } from '@/lib/api';
 import { rateLimit } from '@/lib/rateLimit';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -28,10 +29,10 @@ export async function GET(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
   const userRl = await rateLimit({ key: `copilot:get:user:${userId}`, limit: 240, windowMs: 60_000 });
   if (!userRl.ok) return jsonError(429, 'rate_limited');
 
@@ -92,10 +93,10 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return jsonError(401, 'unauthorized');
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
 
-  const userId = userData.user.id;
+  const userId = authUser.id;
   const userRl = await rateLimit({ key: `copilot:delete:user:${userId}`, limit: 120, windowMs: 60_000 });
   if (!userRl.ok) return jsonError(429, 'rate_limited');
 

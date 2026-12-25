@@ -33,7 +33,7 @@ function setup() {
     },
   });
   createClient.mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: USER } }, error: null }) },
     from: () => ({
       insert: (row: Record<string, unknown>) => {
         inserted.push(row);

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { jsonError } from '@/lib/api';
 import { isOwnResumeObject, RESUME_BUCKET } from '@/lib/resumeStorage';
+import { getAuthUser } from '@/lib/supabase/authUser';
 
 export const runtime = 'nodejs';
 
@@ -10,9 +11,9 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   const { id } = await ctx.params;
 
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) return jsonError(401, 'unauthorized');
-  const userId = userData.user.id;
+  const authUser = await getAuthUser(supabase);
+  if (!authUser) return jsonError(401, 'unauthorized');
+  const userId = authUser.id;
 
   // Ownership check via DB row
   const { data: doc, error } = await supabase
