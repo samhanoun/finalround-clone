@@ -37,6 +37,14 @@ async function main() {
   }
   const relay = createSttRelay(relayDeps);
 
+  // Without Upstash every instance counts requests in its own memory, and a restart resets
+  // the counts: fine for the single instance docs/deploy.md describes, not for more.
+  if (!dev && !(process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim())) {
+    console.warn(
+      '[rate-limit] UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not set: limits are kept per instance and reset on restart. Set them before running more than one instance.',
+    );
+  }
+
   const server = createServer((req, res) => {
     void handle(req, res);
   });

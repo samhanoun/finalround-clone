@@ -42,7 +42,7 @@ must be present when the image is built (Docker build args) and, for server code
 | `STRIPE_SECRET_KEY` | Stripe API (checkout, portal, sync) | Required for billing | Runtime |
 | `STRIPE_WEBHOOK_SECRET` | Verifies `/api/webhooks/stripe` | Required for billing | Runtime |
 | `PRICE_ID_PRO_EUR`, `PRICE_ID_PRO_USD` | Monthly Pro price ids | Required for billing | Runtime |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate limiting | Optional | Runtime |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate limiting. Without them limits are kept per instance and reset on restart; the server warns at start | Required for more than one instance; recommended always | Runtime |
 | `CRON_SECRET` | 32+ chars; authenticates external cron calls | Required for the retention sweep | Runtime |
 | `NOTIFICATION_SCHEDULER` | `off` disables the built-in 5-minute scheduler | Optional | Runtime |
 | `SENDGRID_API_KEY` | Email (SendGrid; `src/lib/email.ts`) | Required for email | Runtime |

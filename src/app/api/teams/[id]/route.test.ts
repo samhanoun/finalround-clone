@@ -94,3 +94,69 @@ describe('DELETE /api/teams/[id]', () => {
     expect((await del()).status).toBe(404);
   });
 });
+
+describe('PATCH /api/teams/[id]', () => {
+  const { getServerOrganizationClient } = jest.requireMock('@/lib/organizations') as { getServerOrganizationClient: jest.Mock };
+
+  function mockUpdate() {
+    const updates: Array<Record<string, unknown>> = [];
+    getServerOrganizationClient.mockResolvedValueOnce({
+      from: () => ({
+        update: (values: Record<string, unknown>) => {
+          updates.push(values);
+          return { eq: () => ({ select: () => ({ single: async () => ({ data: { id: TEAM, ...values }, error: null }) }) }) };
+        },
+      }),
+    });
+    return updates;
+  }
+
+  async function patch(body: unknown) {
+    const route = await import('./route');
+    const req = { json: async () => body } as unknown as NextRequest;
+    const res = (await route.PATCH(req, { params: Promise.resolve({ id: TEAM }) })) as unknown as {
+      status: number;
+      json: () => Promise<Record<string, unknown>>;
+    };
+    return { status: res.status, body: await res.json() };
+  }
+
+  it('renames the team with a trimmed name', async () => {
+    const updates = mockUpdate();
+    const res = await patch({ name: '  Platform team  ' });
+    expect(res.status).toBe(200);
+    expect(updates).toEqual([{ name: 'Platform team' }]);
+  });
+
+  it('lets only the owner update the team', async () => {
+    checkOrganizationAccess.mockResolvedValueOnce(false);
+    const updates = mockUpdate();
+    expect((await patch({ name: 'Mine now' })).status).toBe(403);
+    expect(updates).toEqual([]);
+  });
+
+  it.each([
+    ['an empty name', { name: '   ' }],
+    ['a name over 100 characters', { name: 'x'.repeat(101) }],
+    ['a logo that is not an https link', { logo_url: 'javascript:alert(1)' }],
+    ['a plain http logo', { logo_url: 'http://example.test/logo.png' }],
+    ['the plan, which only billing changes', { plan: 'enterprise' }],
+    ['oversized settings', { settings: { blob: 'x'.repeat(9000) } }],
+    ['nothing to change', {}],
+    ['a body that is not an object', 'rename'],
+  ])('refuses %s', async (_label, body) => {
+    const updates = mockUpdate();
+    const res = await patch(body);
+    expect(res).toEqual({ status: 400, body: { error: 'invalid_body' } });
+    expect(updates).toEqual([]);
+  });
+
+  it('sets an https logo, and clears it with an empty value', async () => {
+    let updates = mockUpdate();
+    expect((await patch({ logo_url: 'https://cdn.example.test/logo.png' })).status).toBe(200);
+    expect(updates).toEqual([{ logo_url: 'https://cdn.example.test/logo.png' }]);
+    updates = mockUpdate();
+    expect((await patch({ logo_url: '' })).status).toBe(200);
+    expect(updates).toEqual([{ logo_url: null }]);
+  });
+});
