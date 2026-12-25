@@ -20,6 +20,14 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # stripe minors move the pinned Stripe API version; the webhook endpoint
+      # is created on the version src/lib/stripe.ts pins. Move both by hand.
+      - dependency-name: stripe
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
+      # ts-jest 29 doesn't accept TypeScript 7 (npm install fails); upgrade both by hand.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       # Released together and pinned to the same version in package.json.
       nextjs:
@@ -55,6 +63,13 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # TypeScript 7 removed moduleResolution node10, which tsconfig.json uses; upgrade by hand.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # @types/node follows the Node.js version Electron ships, not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       # Same monorepo and release train.
       electron-builder:
