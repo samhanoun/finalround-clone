@@ -29,10 +29,10 @@
     "date-fns": "^4.1.0",
     "jspdf": "^4.1.0",
     "mammoth": "^1.11.0",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "next-intl": "^4.8.3",
     "openai": "^6.22.0",
-    "papaparse": "^5.5.3",
+    "papaparse": "^5.7.1",
     "pdf-parse": "^2.4.5",
     "react": "^19.2.3",
     "react-dom": "19.2.3",
@@ -40,7 +40,7 @@
     "stripe": "^23.0.0",
     "styled-jsx": "^5.1.7",
     "web-push": "^3.6.7",
-    "ws": "^8.19.0",
+    "ws": "^8.23.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -56,10 +56,15 @@
     "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.1",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.4.6",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
     "ts-jest": "^29.4.6",
     "typescript": "^5"
+  },
+  "overrides": {
+    "html-to-text": {
+      "htmlparser2": "^12.0.0"
+    }
   }
 }

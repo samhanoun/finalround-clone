@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { exportToCSV, exportToPDF } from '@/lib/export';
 import { DownloadIcon } from '@/components/icons';
 
 interface ExportButtonProps {
@@ -24,7 +23,10 @@ export function ExportButton({
   const t = useTranslations('Export');
   const [exporting, setExporting] = useState(false);
 
-  const run = (write: (rows: Record<string, unknown>[]) => void, failed: string) => {
+  // The export code (jsPDF and html2canvas, about 130 KB compressed) loads on
+  // the first click, not with the analytics page.
+  type ExportModule = typeof import('@/lib/export');
+  const run = async (write: (lib: ExportModule, rows: Record<string, unknown>[]) => void, failed: string) => {
     if (!data || data.length === 0) {
       alert(t('noData'));
       return;
@@ -32,7 +34,7 @@ export function ExportButton({
 
     setExporting(true);
     try {
-      write(data as Record<string, unknown>[]);
+      write(await import('@/lib/export'), data as Record<string, unknown>[]);
     } catch (error) {
       console.error('Export failed:', error);
       alert(failed);
@@ -46,7 +48,7 @@ export function ExportButton({
       <button
         type="button"
         className="button buttonSmall"
-        onClick={() => run((rows) => exportToCSV(rows, filename), t('csvFailed'))}
+        onClick={() => void run((lib, rows) => lib.exportToCSV(rows, filename), t('csvFailed'))}
         disabled={disabled || exporting}
         title={t('csv')}
       >
@@ -56,7 +58,7 @@ export function ExportButton({
       <button
         type="button"
         className="button buttonSmall"
-        onClick={() => run((rows) => exportToPDF(rows, filename, title), t('pdfFailed'))}
+        onClick={() => void run((lib, rows) => lib.exportToPDF(rows, filename, title), t('pdfFailed'))}
         disabled={disabled || exporting}
         title={t('pdf')}
       >

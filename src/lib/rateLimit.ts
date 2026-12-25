@@ -5,6 +5,10 @@ type Result = { ok: true } | { ok: false; retryAfterMs: number };
 // Fallback in-memory limiter (dev / no Upstash configured)
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
+/** Past this many keys, expired windows are dropped before a new one is added. */
+const MAX_MEMORY_BUCKETS = 10_000;
+const SWEEP_INTERVAL_MS = 1_000;
+let lastSweepAt = 0;
 
 function hasUpstash() {
   return !!env.UPSTASH_REDIS_REST_URL && !!env.UPSTASH_REDIS_REST_TOKEN;
@@ -79,6 +83,13 @@ function rateLimitMemory({
   windowMs: number;
 }): Result {
   const now = Date.now();
+  // Keys are per user or per address, so without a sweep the map only grows.
+  // At most one sweep a second: while every window is still live a sweep frees
+  // nothing, and scanning on each request would make every lookup O(keys).
+  if (buckets.size >= MAX_MEMORY_BUCKETS && now - lastSweepAt >= SWEEP_INTERVAL_MS) {
+    lastSweepAt = now;
+    for (const [k, b] of buckets) if (now >= b.resetAt) buckets.delete(k);
+  }
   const existing = buckets.get(key);
 
   if (!existing || now >= existing.resetAt) {

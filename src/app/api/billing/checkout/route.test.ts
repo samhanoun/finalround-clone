@@ -13,6 +13,7 @@ jest.mock('@/lib/rateLimit', () => ({ rateLimit: jest.fn() }));
 jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
 jest.mock('@/lib/supabase/admin', () => ({ createAdminClient: jest.fn() }));
 jest.mock('@/lib/stripe', () => ({ getStripe: jest.fn(), isStripeConfigured: jest.fn() }));
+jest.mock('@/lib/email', () => ({ sendEmail: jest.fn(async () => true) }));
 
 const { env } = jest.requireMock('@/lib/env') as { env: Record<string, string | undefined> };
 const { rateLimit } = jest.requireMock('@/lib/rateLimit') as { rateLimit: jest.Mock };
